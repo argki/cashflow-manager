@@ -195,10 +195,11 @@ export function ActualsTab({
   }, [bounds.months, store.items, index]);
 
   const grandTotal = monthTotals.reduce((a, b) => a + b, 0);
+  const isFiscal = fiscalYearMode === 'fiscal_april';
 
   return (
     <>
-      <section className="card">
+      <section className="card actuals-card">
         <div className="card-header">
           <div>
             <h2>月次実績入力（{bounds.label}）</h2>
@@ -213,7 +214,7 @@ export function ActualsTab({
               className="btn btn-sm"
               onClick={() => setSelectedYear((y) => y - 1)}
             >
-              ← 前年
+              {isFiscal ? '← 前年度' : '← 前年'}
             </button>
             <strong style={{ minWidth: 84, textAlign: 'center' }}>{bounds.label}</strong>
             <button
@@ -221,25 +222,26 @@ export function ActualsTab({
               className="btn btn-sm"
               onClick={() => setSelectedYear((y) => y + 1)}
             >
-              翌年 →
+              {isFiscal ? '翌年度 →' : '翌年 →'}
             </button>
           </div>
         </div>
 
-        <div className="table-wrap">
+        <div className="matrix-table-wrap">
           <table className="matrix-table">
             <thead>
               <tr>
                 <th className="sticky-col">カテゴリ / 項目</th>
-                {bounds.months.map((m) => (
-                  <th key={m}>
-                    {Number(m.slice(5, 7))}月
-                    {m === currentMonth && (
-                      <div style={{ fontSize: 10, color: 'var(--primary)' }}>当月</div>
-                    )}
-                  </th>
-                ))}
-                <th>年間合計</th>
+                {bounds.months.map((m) => {
+                  const isCurrent = m === currentMonth;
+                  return (
+                    <th key={m} className={isCurrent ? 'current-month-col' : undefined}>
+                      <div>{Number(m.slice(5, 7))}月</div>
+                      {isCurrent && <span className="current-month-pill">当月</span>}
+                    </th>
+                  );
+                })}
+                <th>{isFiscal ? '年度合計' : '年間合計'}</th>
               </tr>
             </thead>
             <tbody>
@@ -302,8 +304,12 @@ export function ActualsTab({
                                   ? String(actual.usage)
                                   : '';
 
+                            const isCurrent = m === currentMonth;
                             return (
-                              <td key={m} className="matrix-cell">
+                              <td
+                                key={m}
+                                className={`matrix-cell${isCurrent ? ' current-month-col' : ''}`}
+                              >
                                 <input
                                   type="text"
                                   inputMode="numeric"
@@ -367,11 +373,15 @@ export function ActualsTab({
               })}
               <tr className="total-row">
                 <td className="sticky-col">月別合計</td>
-                {monthTotals.map((total, idx) => (
-                  <td key={bounds.months[idx]} className="num">
-                    {formatYen(total)}
-                  </td>
-                ))}
+                {monthTotals.map((total, idx) => {
+                  const m = bounds.months[idx];
+                  const isCurrent = m === currentMonth;
+                  return (
+                    <td key={m} className={`num${isCurrent ? ' current-month-col' : ''}`}>
+                      {formatYen(total)}
+                    </td>
+                  );
+                })}
                 <td className="num">{formatYen(grandTotal)}</td>
               </tr>
             </tbody>

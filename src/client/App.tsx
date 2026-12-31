@@ -71,7 +71,7 @@ export function App() {
   };
 
   return (
-    <main className="app-container">
+    <main className={`app-container${activeTab === 'actuals' ? ' viewport-lock' : ''}`}>
       {/* ヘッダー */}
       <header className="top-header">
         <div className="brand">
