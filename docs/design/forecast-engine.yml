@@ -1,12 +1,12 @@
 設計日: '2026-12-31'
-対象: 支出予測計算・年間集計・積立目安額のドメインロジック
+対象: 支出予測計算・年間集計のドメインロジック
 
 モジュール配置方針:
   配置ディレクトリ: 'src/shared/domain/'
   ファイル構成:
     - 'yearMonth.ts': 'YearMonth のパース・加算・差分・範囲生成・暦年/年度判定'
     - 'forecast.ts': '項目別・月別の予測計算エンジン（純粋関数）'
-    - 'summary.ts': '月別合計・カテゴリ別集計・年別比較・イベント一覧・積立目安額算出'
+    - 'summary.ts': '月別合計・カテゴリ別集計・年別比較・イベント一覧算出'
     - 'validation.ts': 'ストア・項目・実績・上書きデータのバリデーション'
     - 'csv.ts': 'UTF-8 BOM 付き CSV エクスポート文字列生成'
   UI分離原則: 'React や Node.js fs に一切依存しない純粋関数として実装し、Vitest で網羅的に単体テストする。'
@@ -69,21 +69,10 @@
   対象項目: "rule.type が 'annual_scheduled' または 'multi_year_cycle' の項目（または特定月手動上書きで金額 > 0 の項目）"
   出力: '月ごとのイベント配列（年月、項目名、カテゴリ名・色、金額、種別[実績/上書き/予測]、メモ）'
 
-毎月の積立目安額計算:
-  対象: 'archived === false かつ includeInReserve === true かつ基準月時点で終了していない項目'
-  1回あたり基準額: "amountSourceMode === 'latest_actual_or_base' なら直近実績額（なければ baseAmount）、'always_base' なら baseAmount"
-  月割換算式:
-    annual_scheduled: 'Math.ceil((unitAmount * rule.months.length) / 12)'
-    multi_year_cycle: 'Math.ceil(unitAmount / rule.intervalMonths)'
-    fixed_monthly: 'unitAmount'
-    seasonal_monthly: '直近12か月予測合計 / 12 を切り上げ（Math.ceil）'
-  サマリー出力: '項目別の月額積立目安・年間換算額・次回発生予定月、および全対象項目の月額積立合計'
-
 単体テスト（Vitest）必須観点:
   - 'YearMonth の年跨ぎ加算・差分・暦年/年度境界（1月・3月・4月・12月）'
   - '毎月固定の開始月・完済月（endMonth）境界動作'
-  - '季節変動の複数年同月平均・1年分前年同月・実績不足フォールバック・隔月（偶数/奇数）'
+  - '季節変動の複数年同月平均・1年分前年同月・実績不足フォールバック・隔月（偶数/奇数）・使用量×単価ベース'
   - '年次定期（年1回・年4回）および数年周期（24/36/48か月）の発生月判定'
   - '実績 > 手動上書き > 自動予測の優先順位、アーカイブ項目の過去実績保持'
-  - '積立目安額の切り上げ計算と合計算出'
   - 'CSV 生成（カンマ・改行・ダブルクォートのエスケープ、UTF-8 BOM 付与）'

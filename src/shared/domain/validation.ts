@@ -61,10 +61,55 @@ export function validateForecastRule(rule: unknown): ValidationResult {
     case 'fixed_monthly':
       break;
     case 'seasonal_monthly': {
-      const parity = (r as { parity?: unknown }).parity;
-      if (parity !== 'all' && parity !== 'even' && parity !== 'odd') {
+      const seasonal = r as {
+        parity?: unknown;
+        pricingMode?: unknown;
+        unit?: unknown;
+        basicFee?: unknown;
+        unitPrice?: unknown;
+        lookbackYears?: unknown;
+      };
+      if (seasonal.parity !== 'all' && seasonal.parity !== 'even' && seasonal.parity !== 'odd') {
         errors.push(
           'seasonal_monthly の parity は all / even / odd のいずれかを指定してください。',
+        );
+      }
+      if (
+        seasonal.pricingMode !== undefined &&
+        seasonal.pricingMode !== 'amount_average' &&
+        seasonal.pricingMode !== 'usage_x_rate'
+      ) {
+        errors.push(
+          'seasonal_monthly の pricingMode は amount_average または usage_x_rate を指定してください。',
+        );
+      }
+      if (
+        seasonal.unit !== undefined &&
+        (typeof seasonal.unit !== 'string' || seasonal.unit.length > 20)
+      ) {
+        errors.push('seasonal_monthly の unit は 20 文字以内の文字列で指定してください。');
+      }
+      if (seasonal.basicFee !== undefined && !isValidAmountYen(seasonal.basicFee)) {
+        errors.push('seasonal_monthly の basicFee は 0 以上の整数で指定してください。');
+      }
+      if (
+        seasonal.unitPrice !== undefined &&
+        (typeof seasonal.unitPrice !== 'number' ||
+          !Number.isFinite(seasonal.unitPrice) ||
+          seasonal.unitPrice < 0)
+      ) {
+        errors.push('seasonal_monthly の unitPrice は 0 以上の数値で指定してください。');
+      }
+      if (
+        seasonal.lookbackYears !== undefined &&
+        seasonal.lookbackYears !== null &&
+        (typeof seasonal.lookbackYears !== 'number' ||
+          !Number.isInteger(seasonal.lookbackYears) ||
+          seasonal.lookbackYears < 1 ||
+          seasonal.lookbackYears > 30)
+      ) {
+        errors.push(
+          'seasonal_monthly の lookbackYears は 1〜30 の整数または null を指定してください。',
         );
       }
       break;
@@ -186,9 +231,6 @@ export function validateExpenseItemInput(
   ) {
     errors.push('開始年月は終了年月以前を指定してください。');
   }
-  if (typeof item.includeInReserve !== 'boolean') {
-    errors.push('includeInReserve は真偽値で指定してください。');
-  }
   if (item.memo !== undefined && (typeof item.memo !== 'string' || item.memo.length > 500)) {
     errors.push('メモは 500 文字以内で入力してください。');
   }
@@ -212,6 +254,13 @@ export function validateActualUpsert(input: unknown, validItemIds?: Set<string>)
   }
   if (a.amount !== null && !isValidAmountYen(a.amount)) {
     errors.push('amount は 0 以上の整数または null（削除）を指定してください。');
+  }
+  if (
+    a.usage !== undefined &&
+    a.usage !== null &&
+    (typeof a.usage !== 'number' || !Number.isFinite(a.usage) || a.usage < 0)
+  ) {
+    errors.push('usage は 0 以上の数値または null を指定してください。');
   }
   if (a.memo !== undefined && (typeof a.memo !== 'string' || a.memo.length > 300)) {
     errors.push('メモは 300 文字以内で入力してください。');

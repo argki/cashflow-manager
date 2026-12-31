@@ -139,17 +139,17 @@ export function App() {
         </button>
         <button
           type="button"
-          className={`tab-btn ${activeTab === 'events' ? 'active' : ''}`}
-          onClick={() => setActiveTab('events')}
-        >
-          <CalendarDays size={16} /> 年間イベント
-        </button>
-        <button
-          type="button"
           className={`tab-btn ${activeTab === 'actuals' ? 'active' : ''}`}
           onClick={() => setActiveTab('actuals')}
         >
           <Table2 size={16} /> 実績入力
+        </button>
+        <button
+          type="button"
+          className={`tab-btn ${activeTab === 'events' ? 'active' : ''}`}
+          onClick={() => setActiveTab('events')}
+        >
+          <CalendarDays size={16} /> 年間イベント
         </button>
         <button
           type="button"
@@ -186,7 +186,12 @@ export function App() {
         />
       )}
       {activeTab === 'actuals' && (
-        <ActualsTab store={store} fiscalYearMode={fiscalYearMode} onUpsertActuals={upsertActuals} />
+        <ActualsTab
+          store={store}
+          fiscalYearMode={fiscalYearMode}
+          onUpsertActuals={upsertActuals}
+          onUpdateItem={updateItem}
+        />
       )}
       {activeTab === 'items' && (
         <ItemsTab

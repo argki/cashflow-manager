@@ -11,6 +11,7 @@ import type {
   ExpenseItem,
   ForecastRule,
   SeasonalParity,
+  SeasonalPricingMode,
 } from '../../shared/types.js';
 import { formatRuleSummary, formatYen } from '../format.js';
 
@@ -30,6 +31,11 @@ interface ItemFormState {
   name: string;
   ruleType: ForecastRule['type'];
   seasonalParity: SeasonalParity;
+  seasonalPricingMode: SeasonalPricingMode;
+  seasonalUnit: string;
+  seasonalBasicFee: string;
+  seasonalUnitPrice: string;
+  seasonalLookbackYears: string;
   annualMonths: number[];
   anchorMonth: string;
   intervalMonths: number;
@@ -37,7 +43,6 @@ interface ItemFormState {
   amountSourceMode: AmountSourceMode;
   startMonth: string;
   endMonth: string;
-  includeInReserve: boolean;
   memo: string;
   archived: boolean;
   sortOrder: number;
@@ -82,6 +87,11 @@ export function ItemsTab({
       name: '',
       ruleType: 'fixed_monthly',
       seasonalParity: 'all',
+      seasonalPricingMode: 'amount_average',
+      seasonalUnit: '',
+      seasonalBasicFee: '0',
+      seasonalUnitPrice: '0',
+      seasonalLookbackYears: '3',
       annualMonths: [5],
       anchorMonth: getCurrentYearMonth(),
       intervalMonths: 24,
@@ -89,7 +99,6 @@ export function ItemsTab({
       amountSourceMode: 'latest_actual_or_base',
       startMonth: '',
       endMonth: '',
-      includeInReserve: false,
       memo: '',
       archived: false,
       sortOrder: store.items.length + 1,
@@ -103,6 +112,19 @@ export function ItemsTab({
       name: item.name,
       ruleType: item.rule.type,
       seasonalParity: item.rule.type === 'seasonal_monthly' ? item.rule.parity : 'all',
+      seasonalPricingMode:
+        item.rule.type === 'seasonal_monthly'
+          ? (item.rule.pricingMode ?? 'amount_average')
+          : 'amount_average',
+      seasonalUnit: item.rule.type === 'seasonal_monthly' ? (item.rule.unit ?? '') : '',
+      seasonalBasicFee:
+        item.rule.type === 'seasonal_monthly' ? String(item.rule.basicFee ?? 0) : '0',
+      seasonalUnitPrice:
+        item.rule.type === 'seasonal_monthly' ? String(item.rule.unitPrice ?? 0) : '0',
+      seasonalLookbackYears:
+        item.rule.type === 'seasonal_monthly' && item.rule.lookbackYears
+          ? String(item.rule.lookbackYears)
+          : '',
       annualMonths: item.rule.type === 'annual_scheduled' ? [...item.rule.months] : [5],
       anchorMonth:
         item.rule.type === 'multi_year_cycle' ? item.rule.anchorMonth : getCurrentYearMonth(),
@@ -111,7 +133,6 @@ export function ItemsTab({
       amountSourceMode: item.amountSourceMode,
       startMonth: item.startMonth ?? '',
       endMonth: item.endMonth ?? '',
-      includeInReserve: item.includeInReserve,
       memo: item.memo,
       archived: item.archived,
       sortOrder: item.sortOrder,
@@ -137,9 +158,25 @@ export function ItemsTab({
       case 'fixed_monthly':
         rule = { type: 'fixed_monthly' };
         break;
-      case 'seasonal_monthly':
-        rule = { type: 'seasonal_monthly', parity: formState.seasonalParity };
+      case 'seasonal_monthly': {
+        const parsedLookback = formState.seasonalLookbackYears.trim()
+          ? Number(formState.seasonalLookbackYears)
+          : null;
+        rule = {
+          type: 'seasonal_monthly',
+          parity: formState.seasonalParity,
+          pricingMode: formState.seasonalPricingMode,
+          ...(formState.seasonalUnit.trim() ? { unit: formState.seasonalUnit.trim() } : {}),
+          ...(formState.seasonalPricingMode === 'usage_x_rate'
+            ? {
+                basicFee: Math.max(0, Math.round(Number(formState.seasonalBasicFee) || 0)),
+                unitPrice: Math.max(0, Number(formState.seasonalUnitPrice) || 0),
+              }
+            : {}),
+          lookbackYears: parsedLookback && parsedLookback >= 1 ? parsedLookback : null,
+        };
         break;
+      }
       case 'annual_scheduled':
         rule = { type: 'annual_scheduled', months: formState.annualMonths };
         break;
@@ -160,7 +197,6 @@ export function ItemsTab({
       amountSourceMode: formState.amountSourceMode,
       startMonth: formState.startMonth.trim() || null,
       endMonth: formState.endMonth.trim() || null,
-      includeInReserve: formState.includeInReserve,
       memo: formState.memo.trim(),
       archived: formState.archived,
     };
@@ -302,9 +338,7 @@ export function ItemsTab({
         <div className="card-header">
           <div>
             <h2>支出項目一覧</h2>
-            <p className="card-subtitle">
-              各支出項目の予測ルール・基準金額・完済月・積立対象フラグを設定します。
-            </p>
+            <p className="card-subtitle">各支出項目の予測ルール・基準金額・完済月を設定します。</p>
           </div>
           <div className="toolbar">
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
@@ -330,7 +364,6 @@ export function ItemsTab({
                 <th>予測ルール</th>
                 <th className="num">基準金額</th>
                 <th>期間</th>
-                <th>積立</th>
                 <th>メモ</th>
                 <th>操作</th>
               </tr>
@@ -359,7 +392,6 @@ export function ItemsTab({
                         ? `${item.startMonth ?? '指定なし'} 〜 ${item.endMonth ?? '継続'}`
                         : '継続'}
                     </td>
-                    <td>{item.includeInReserve ? '対象' : '—'}</td>
                     <td style={{ fontSize: 12, color: 'var(--text-muted)', maxWidth: 180 }}>
                       {item.memo || '—'}
                     </td>
@@ -438,12 +470,9 @@ export function ItemsTab({
                   value={formState.ruleType}
                   onChange={(e) => {
                     const nextType = e.target.value as ForecastRule['type'];
-                    const defaultReserve =
-                      nextType === 'annual_scheduled' || nextType === 'multi_year_cycle';
                     setFormState({
                       ...formState,
                       ruleType: nextType,
-                      includeInReserve: formState.id ? formState.includeInReserve : defaultReserve,
                     });
                   }}
                 >
@@ -463,23 +492,109 @@ export function ItemsTab({
               </div>
 
               {formState.ruleType === 'seasonal_monthly' && (
-                <div className="field">
-                  <label htmlFor="item-parity">請求間隔</label>
-                  <select
-                    id="item-parity"
-                    value={formState.seasonalParity}
-                    onChange={(e) =>
-                      setFormState({
-                        ...formState,
-                        seasonalParity: e.target.value as SeasonalParity,
-                      })
-                    }
-                  >
-                    <option value="all">毎月</option>
-                    <option value="even">偶数月のみ（2・4・6・8・10・12月）</option>
-                    <option value="odd">奇数月のみ（1・3・5・7・9・11月）</option>
-                  </select>
-                </div>
+                <>
+                  <div className="form-row-2">
+                    <div className="field">
+                      <label htmlFor="item-parity">請求間隔</label>
+                      <select
+                        id="item-parity"
+                        value={formState.seasonalParity}
+                        onChange={(e) =>
+                          setFormState({
+                            ...formState,
+                            seasonalParity: e.target.value as SeasonalParity,
+                          })
+                        }
+                      >
+                        <option value="all">毎月</option>
+                        <option value="even">偶数月のみ（2・4・6・8・10・12月）</option>
+                        <option value="odd">奇数月のみ（1・3・5・7・9・11月）</option>
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="item-pricing-mode">予測方式</label>
+                      <select
+                        id="item-pricing-mode"
+                        value={formState.seasonalPricingMode}
+                        onChange={(e) =>
+                          setFormState({
+                            ...formState,
+                            seasonalPricingMode: e.target.value as SeasonalPricingMode,
+                          })
+                        }
+                      >
+                        <option value="amount_average">過去同月の金額平均</option>
+                        <option value="usage_x_rate">過去同月の使用量 × 単価 ＋ 基本料金</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="form-row-2">
+                    <div className="field">
+                      <label htmlFor="item-lookback">参照する過去年数（空欄＝全期間）</label>
+                      <input
+                        id="item-lookback"
+                        type="number"
+                        min={1}
+                        max={30}
+                        step={1}
+                        placeholder="例: 3（直近3年の同月平均）"
+                        value={formState.seasonalLookbackYears}
+                        onChange={(e) =>
+                          setFormState({ ...formState, seasonalLookbackYears: e.target.value })
+                        }
+                      />
+                    </div>
+                    {formState.seasonalPricingMode === 'usage_x_rate' && (
+                      <div className="field">
+                        <label htmlFor="item-unit">使用量単位</label>
+                        <input
+                          id="item-unit"
+                          type="text"
+                          maxLength={20}
+                          placeholder="例: kWh / ㎥"
+                          value={formState.seasonalUnit}
+                          onChange={(e) =>
+                            setFormState({ ...formState, seasonalUnit: e.target.value })
+                          }
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {formState.seasonalPricingMode === 'usage_x_rate' && (
+                    <div className="form-row-2">
+                      <div className="field">
+                        <label htmlFor="item-basic-fee">1請求あたり基本料金（円）</label>
+                        <input
+                          id="item-basic-fee"
+                          type="number"
+                          min={0}
+                          step={1}
+                          value={formState.seasonalBasicFee}
+                          onChange={(e) =>
+                            setFormState({ ...formState, seasonalBasicFee: e.target.value })
+                          }
+                        />
+                      </div>
+                      <div className="field">
+                        <label htmlFor="item-unit-price">
+                          従量単価（円/単位、0＝直近実績から自動推定）
+                        </label>
+                        <input
+                          id="item-unit-price"
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          value={formState.seasonalUnitPrice}
+                          onChange={(e) =>
+                            setFormState({ ...formState, seasonalUnitPrice: e.target.value })
+                          }
+                        />
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
 
               {formState.ruleType === 'annual_scheduled' && (
@@ -595,21 +710,8 @@ export function ItemsTab({
                 />
               </div>
 
-              <div className="toolbar">
-                <label
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={formState.includeInReserve}
-                    onChange={(e) =>
-                      setFormState({ ...formState, includeInReserve: e.target.checked })
-                    }
-                  />
-                  特別費の「毎月積立目安」に含める
-                </label>
-
-                {formState.id && (
+              {formState.id && (
+                <div className="toolbar">
                   <label
                     style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}
                   >
@@ -620,8 +722,8 @@ export function ItemsTab({
                     />
                     アーカイブ（今後の予測から除外し過去実績のみ保持）
                   </label>
-                )}
-              </div>
+                </div>
+              )}
 
               <div className="modal-actions">
                 <button type="button" className="btn" onClick={() => setFormState(null)}>

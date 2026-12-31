@@ -34,7 +34,7 @@ REST API エンドポイント仕様:
     - 'DELETE /api/categories/:id': '紐づく項目がない場合のみ物理削除（項目がある場合は 409 Conflict を返しアーカイブを案内）'
   支出項目管理:
     - 'POST /api/items': '支出項目新規作成'
-    - 'PUT /api/items/:id': '支出項目更新（ルール・基準金額・期間・積立対象・メモ・アーカイブ）'
+    - 'PUT /api/items/:id': '支出項目更新（ルール・基準金額・期間・メモ・アーカイブ）'
     - 'DELETE /api/items/:id': '支出項目および紐づく実績・上書きを削除（確認ダイアログ前提）'
   月次実績管理:
     - 'PUT /api/actuals': '単一または複数件（バッチ配列）の (itemId, month, amount, memo) を Upsert（amount が null の場合は該当実績レコードを削除）'

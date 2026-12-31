@@ -43,6 +43,9 @@ export interface Category {
 /** 隔月請求のパターン */
 export type SeasonalParity = 'all' | 'even' | 'odd';
 
+/** 季節変動項目の予測計算方式 */
+export type SeasonalPricingMode = 'amount_average' | 'usage_x_rate';
+
 /** 支出項目の予測ルール（判別共用体） */
 export type ForecastRule =
   | {
@@ -51,6 +54,16 @@ export type ForecastRule =
   | {
       type: 'seasonal_monthly';
       parity: SeasonalParity;
+      /** 予測計算方式（未指定時は amount_average） */
+      pricingMode?: SeasonalPricingMode;
+      /** 使用量単位ラベル（例: 'kWh', '㎥'） */
+      unit?: string;
+      /** 1請求あたり基本料金（円） */
+      basicFee?: AmountYen;
+      /** 従量単価（円/単位、小数可。未設定または0のときは直近実績から自動推定） */
+      unitPrice?: number;
+      /** 同月平均に参照する直近年数（null または未指定は全期間） */
+      lookbackYears?: number | null;
     }
   | {
       type: 'annual_scheduled';
@@ -81,8 +94,6 @@ export interface ExpenseItem {
   startMonth: YearMonth | null;
   /** 発生終了年月・完済月（null は制限なし、指定月を含む） */
   endMonth: YearMonth | null;
-  /** 特別費の毎月の積立目安額計算に含めるか */
-  includeInReserve: boolean;
   /** 契約更新月や支払メモ等の任意メモ */
   memo: string;
   sortOrder: number;
@@ -94,6 +105,8 @@ export interface MonthlyActual {
   itemId: EntityId;
   month: YearMonth;
   amount: AmountYen;
+  /** 任意の使用量（光熱費の kWh / ㎥ など、0以上の数値） */
+  usage?: number;
   memo?: string;
 }
 
@@ -139,6 +152,8 @@ export interface MonthlySummary {
   /** その月に1件でも実績が存在するか（将来月の純粋予測と視覚区別するため） */
   hasActual: boolean;
   byCategory: Record<EntityId, AmountYen>;
+  actualByCategory: Record<EntityId, AmountYen>;
+  forecastByCategory: Record<EntityId, AmountYen>;
 }
 
 /** 年別（暦年または年度）比較サマリー */
@@ -151,6 +166,8 @@ export interface YearlySummary {
   actualAmount: AmountYen;
   forecastAmount: AmountYen;
   byCategory: Record<EntityId, AmountYen>;
+  actualByCategory: Record<EntityId, AmountYen>;
+  forecastByCategory: Record<EntityId, AmountYen>;
   diffFromPreviousYear: number | null;
   diffRatePercent: number | null;
 }
@@ -169,27 +186,6 @@ export interface ExpenseEvent {
   ruleType: ForecastRule['type'];
 }
 
-/** 特別費の毎月積立目安（項目別） */
-export interface ReservePlanItem {
-  itemId: EntityId;
-  itemName: string;
-  categoryId: EntityId;
-  categoryName: string;
-  categoryColor: string;
-  unitAmount: AmountYen;
-  monthlyReserve: AmountYen;
-  annualEquivalent: AmountYen;
-  nextScheduledMonth: YearMonth | null;
-  cycleDescription: string;
-}
-
-/** 積立目安サマリー */
-export interface ReservePlanSummary {
-  totalMonthlyReserve: AmountYen;
-  totalAnnualEquivalent: AmountYen;
-  items: ReservePlanItem[];
-}
-
 /** API エラー応答形式 */
 export interface ApiErrorResponse {
   error: {
@@ -204,6 +200,7 @@ export interface ActualUpsertInput {
   itemId: EntityId;
   month: YearMonth;
   amount: AmountYen | null;
+  usage?: number | null;
   memo?: string;
 }
 

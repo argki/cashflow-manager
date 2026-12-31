@@ -7,17 +7,21 @@ import type { CashflowStore, ExpenseItem } from './types.js';
 
 /** 項目ルールの配列整列など軽微な正規化を行う */
 function normalizeItem(item: ExpenseItem): ExpenseItem {
-  if (item.rule.type === 'annual_scheduled') {
-    const sortedUnique = Array.from(new Set(item.rule.months)).sort((a, b) => a - b);
+  // 廃止された旧プロパティがローカルJSONに残っていても取り除く
+  const rest = { ...item } as ExpenseItem & { includeInReserve?: unknown };
+  delete rest.includeInReserve;
+
+  if (rest.rule.type === 'annual_scheduled') {
+    const sortedUnique = Array.from(new Set(rest.rule.months)).sort((a, b) => a - b);
     return {
-      ...item,
+      ...rest,
       rule: { type: 'annual_scheduled', months: sortedUnique },
-      memo: item.memo ?? '',
+      memo: rest.memo ?? '',
     };
   }
   return {
-    ...item,
-    memo: item.memo ?? '',
+    ...rest,
+    memo: rest.memo ?? '',
   };
 }
 
@@ -28,7 +32,7 @@ export function migrateStore(raw: CashflowStore): CashflowStore {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     updatedAt: raw.updatedAt || new Date().toISOString(),
     settings: {
-      fiscalYearMode: raw.settings?.fiscalYearMode === 'fiscal_april' ? 'fiscal_april' : 'calendar',
+      fiscalYearMode: raw.settings?.fiscalYearMode === 'calendar' ? 'calendar' : 'fiscal_april',
       defaultForecastYears: [1, 2, 3, 4, 5].includes(raw.settings?.defaultForecastYears)
         ? raw.settings.defaultForecastYears
         : 3,

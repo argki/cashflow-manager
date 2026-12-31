@@ -38,7 +38,7 @@
   AppSettings:
     fiscalYearMode:
       型: "'calendar' | 'fiscal_april'"
-      デフォルト: "'calendar'"
+      デフォルト: "'fiscal_april'"
       説明: 'calendar=1月〜12月（暦年）、fiscal_april=4月〜翌3月（年度）'
     defaultForecastYears:
       型: '1 | 2 | 3 | 4 | 5'
@@ -64,9 +64,6 @@
       説明: '年次・数年周期および毎月固定で、直近実績を自動採用するか常に基準金額を使うか'
     startMonth: 'YearMonth | null' # null の場合は開始制限なし
     endMonth: 'YearMonth | null' # ローン完済月・契約終了月（含む）
-    includeInReserve:
-      型: boolean
-      説明: '特別費の毎月の積立目安額計算に含めるか（年次・数年周期はデフォルト true）'
     memo: string # 契約更新月や支払方法などの任意メモ
     sortOrder: number
     archived: boolean
@@ -77,7 +74,12 @@
         説明: '毎月固定で発生'
       - type: "'seasonal_monthly'"
         parity: "'all' | 'even' | 'odd'" # 毎月 / 偶数月（2,4,6,8,10,12） / 奇数月（1,3,5,7,9,11）
-        説明: '過去同月平均ベース（1年分のみなら前年同月、未入力月は直近平均→基準金額で補完）'
+        pricingMode: "'amount_average' | 'usage_x_rate'" # 過去同月金額平均 または 平均使用量×単価＋基本料金
+        unit: 'string | undefined' # 使用量単位（例: kWh / ㎥）
+        basicFee: 'number | undefined' # 1請求あたり基本料金（円）
+        unitPrice: 'number | undefined' # 従量単価（円/単位、小数可。0以下または未設定時は直近実績から自動推定）
+        lookbackYears: 'number | null | undefined' # 同月平均に使う直近年数（null/未設定は全期間）
+        説明: '過去同月平均ベース（金額平均 または 使用量×単価＋基本料金による予測）'
       - type: "'annual_scheduled'"
         months: 'number[]' # 1〜12 の昇順・重複なし配列（例: [5], [4, 7, 12, 2]）
         説明: '年1回・年複数回の指定月発生'
@@ -90,6 +92,7 @@
     itemId: EntityId
     month: YearMonth
     amount: AmountYen
+    usage: 'number | undefined' # 任意の使用量（kWh / ㎥ など、0以上の実数）
     memo: 'string | undefined'
     一意キー: 'itemId + month'
 
@@ -115,85 +118,71 @@
         categoryId: 'cat-tax',
         name: '自動車税',
         rule: { type: 'annual_scheduled', months: [5] },
-        includeInReserve: true,
       }
     - {
         categoryId: 'cat-tax',
         name: '固定資産税',
         rule: { type: 'annual_scheduled', months: [4, 7, 12, 2] },
-        includeInReserve: true,
       }
     - {
         categoryId: 'cat-insurance',
         name: '自動車保険',
         rule: { type: 'annual_scheduled', months: [4] },
-        includeInReserve: true,
       }
     - {
         categoryId: 'cat-insurance',
         name: '医療保険',
         rule: { type: 'fixed_monthly' },
-        includeInReserve: false,
       }
     - {
         categoryId: 'cat-insurance',
         name: '生命保険',
         rule: { type: 'fixed_monthly' },
-        includeInReserve: false,
       }
     - {
         categoryId: 'cat-utilities',
         name: '電気代',
         rule: { type: 'seasonal_monthly', parity: 'all' },
-        includeInReserve: false,
       }
     - {
         categoryId: 'cat-utilities',
         name: 'ガス代',
         rule: { type: 'seasonal_monthly', parity: 'all' },
-        includeInReserve: false,
       }
     - {
         categoryId: 'cat-utilities',
         name: '水道代',
         rule: { type: 'seasonal_monthly', parity: 'even' },
-        includeInReserve: false,
       }
     - {
         categoryId: 'cat-telecom',
         name: '携帯電話',
         rule: { type: 'fixed_monthly' },
-        includeInReserve: false,
       }
     - {
         categoryId: 'cat-telecom',
         name: 'インターネット',
         rule: { type: 'fixed_monthly' },
-        includeInReserve: false,
       }
     - {
         categoryId: 'cat-vehicle',
         name: '車検',
         rule: { type: 'multi_year_cycle', anchorMonth: '初回起動年の4月', intervalMonths: 24 },
-        includeInReserve: true,
       }
     - {
         categoryId: 'cat-vehicle',
         name: 'タイヤ交換',
         rule: { type: 'multi_year_cycle', anchorMonth: '初回起動年の11月', intervalMonths: 48 },
-        includeInReserve: true,
       }
     - {
         categoryId: 'cat-vehicle',
         name: 'ロードサービス会費',
         rule: { type: 'annual_scheduled', months: [4] },
-        includeInReserve: true,
       }
     - {
         categoryId: 'cat-loan',
         name: 'ローン返済',
         rule: { type: 'fixed_monthly' },
-        includeInReserve: false,
       }
 
 マイグレーション方針:

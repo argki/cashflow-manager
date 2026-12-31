@@ -34,6 +34,8 @@ body {
 .num {
   font-variant-numeric: tabular-nums;
   text-align: right;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 /* ヘッダー・ナビゲーション */
@@ -214,7 +216,7 @@ body {
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
   gap: 14px;
   margin-bottom: 18px;
 }
@@ -356,6 +358,7 @@ table.data-table td {
   padding: 9px 10px;
   border-bottom: 1px solid var(--border);
   text-align: left;
+  overflow-wrap: anywhere;
 }
 
 table.data-table th {
@@ -393,7 +396,7 @@ table.matrix-table {
 table.matrix-table th,
 table.matrix-table td {
   border: 1px solid var(--border);
-  padding: 4px 6px;
+  padding: 3px 4px;
 }
 
 table.matrix-table th {
@@ -409,7 +412,8 @@ table.matrix-table td.sticky-col {
   left: 0;
   background: var(--surface);
   z-index: 2;
-  min-width: 150px;
+  min-width: 120px;
+  max-width: 150px;
   text-align: left;
 }
 
@@ -426,7 +430,7 @@ table.matrix-table tr.total-row td {
 
 .matrix-cell {
   position: relative;
-  min-width: 82px;
+  min-width: 68px;
 }
 
 .matrix-input {
@@ -478,7 +482,7 @@ table.matrix-table tr.total-row td {
 
 .event-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
   gap: 12px;
 }
 
@@ -491,6 +495,8 @@ table.matrix-table tr.total-row td {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .event-card-top {
@@ -504,6 +510,9 @@ table.matrix-table tr.total-row td {
   font-size: 18px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+  overflow-wrap: normal;
 }
 
 /* モーダル */
@@ -522,9 +531,10 @@ table.matrix-table tr.total-row td {
   background: var(--surface);
   border-radius: var(--radius);
   width: 100%;
-  max-width: 560px;
+  max-width: 680px;
   max-height: 90vh;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 20px 24px;
   box-shadow: 0 20px 45px rgba(15, 23, 42, 0.2);
 }
@@ -532,34 +542,47 @@ table.matrix-table tr.total-row td {
 .modal h3 {
   margin: 0 0 14px;
   font-size: 17px;
+  overflow-wrap: anywhere;
 }
 
 .form-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
 .form-row-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .form-row-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .field {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .field label {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 .field input,
 .field select,
 .field textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   padding: 8px 10px;
@@ -571,7 +594,7 @@ table.matrix-table tr.total-row td {
 
 .month-picker {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -626,6 +649,140 @@ table.matrix-table tr.total-row td {
 .chart-box {
   width: 100%;
   height: 340px;
+}
+
+.recharts-tooltip-wrapper {
+  z-index: 30 !important;
+  pointer-events: none;
+}
+
+.recharts-legend-wrapper {
+  z-index: 1;
+}
+
+/* グラフ内訳ドリルダウン */
+.drilldown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.drilldown-cat {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.drilldown-cat-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border: none;
+  background: var(--surface-subtle);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.drilldown-cat-btn:hover {
+  background: #edf2f7;
+}
+
+.drilldown-items {
+  border-top: 1px solid var(--border);
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drilldown-item-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--border);
+  font-size: 13px;
+}
+
+.drilldown-item-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.drilldown-month-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.drilldown-month-chip {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.clickable-row {
+  cursor: pointer;
+}
+
+.clickable-row:hover {
+  background: var(--surface-subtle);
+}
+
+/* 複数カテゴリ選択チップ */
+.cat-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    opacity 0.15s;
+}
+
+.cat-chip:hover {
+  background: var(--surface-subtle);
+}
+
+.cat-chip.active {
+  background: #f0fdfa;
+  border-color: var(--primary);
+  color: var(--text);
+}
+
+.cat-chip:not(.active) {
+  opacity: 0.55;
 }
 
 .empty-note {

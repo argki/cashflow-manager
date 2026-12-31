@@ -9,7 +9,6 @@ import { generateForecastCsv } from './csv.js';
 import { buildForecastIndex, resolveCellValue } from './forecast.js';
 import {
   calculateMonthlySummaries,
-  calculateReservePlan,
   calculateYearlySummaries,
   extractExpenseEvents,
 } from './summary.js';
@@ -65,7 +64,6 @@ describe('forecast engine', () => {
       amountSourceMode: 'always_base',
       startMonth: '2026-02',
       endMonth: '2026-04',
-      includeInReserve: false,
       memo: '',
       sortOrder: 1,
       archived: false,
@@ -85,6 +83,43 @@ describe('forecast engine', () => {
     expect(resolveCellValue(loan, '2026-05', idx)).toMatchObject({ amount: 0, source: 'none' });
   });
 
+  it('keeps subsequent fixed_monthly months at baseAmount when one month actual differs and marks past months as actual', () => {
+    const mobile: ExpenseItem = {
+      id: 'item-mobile',
+      categoryId: 'cat-telecom',
+      name: '携帯電話',
+      rule: { type: 'fixed_monthly' },
+      baseAmount: 3000,
+      amountSourceMode: 'latest_actual_or_base',
+      startMonth: null,
+      endMonth: null,
+      memo: '',
+      sortOrder: 1,
+      archived: false,
+    };
+    const store = createTestStore([mobile], {
+      // 2026-10 だけ 4500 円に変更
+      actuals: [{ itemId: 'item-mobile', month: '2026-10', amount: 4500 }],
+    });
+    const idx = buildForecastIndex(store);
+
+    // 変更月は 4500 円の実績
+    expect(resolveCellValue(mobile, '2026-10', idx, '2026-12')).toMatchObject({
+      amount: 4500,
+      source: 'actual',
+    });
+    // 翌月（当月以前）は連動せず baseAmount 3000 円のまま実績扱い
+    expect(resolveCellValue(mobile, '2026-11', idx, '2026-12')).toMatchObject({
+      amount: 3000,
+      source: 'actual',
+    });
+    // 将来月は baseAmount 3000 円の予測扱い
+    expect(resolveCellValue(mobile, '2027-01', idx, '2026-12')).toMatchObject({
+      amount: 3000,
+      source: 'forecast',
+    });
+  });
+
   it('uses multi-year same-month average, fallback average, and even parity for seasonal_monthly', () => {
     const electricity: ExpenseItem = {
       id: 'item-elec',
@@ -95,7 +130,6 @@ describe('forecast engine', () => {
       amountSourceMode: 'latest_actual_or_base',
       startMonth: null,
       endMonth: null,
-      includeInReserve: false,
       memo: '',
       sortOrder: 1,
       archived: false,
@@ -109,7 +143,6 @@ describe('forecast engine', () => {
       amountSourceMode: 'latest_actual_or_base',
       startMonth: null,
       endMonth: null,
-      includeInReserve: false,
       memo: '',
       sortOrder: 2,
       archived: false,
@@ -150,6 +183,47 @@ describe('forecast engine', () => {
     });
   });
 
+  it('calculates usage_x_rate seasonal forecast with basicFee, unitPrice, and lookbackYears', () => {
+    const electricity: ExpenseItem = {
+      id: 'item-elec-usage',
+      categoryId: 'cat-utilities',
+      name: '電気代',
+      rule: {
+        type: 'seasonal_monthly',
+        parity: 'all',
+        pricingMode: 'usage_x_rate',
+        unit: 'kWh',
+        basicFee: 2000,
+        unitPrice: 40,
+        lookbackYears: 2,
+      },
+      baseAmount: 10000,
+      amountSourceMode: 'latest_actual_or_base',
+      startMonth: null,
+      endMonth: null,
+      memo: '',
+      sortOrder: 1,
+      archived: false,
+    };
+
+    const store = createTestStore([electricity], {
+      actuals: [
+        // 古い年の8月（lookbackYears=2 により除外されるべき）
+        { itemId: 'item-elec-usage', month: '2023-08', amount: 8000, usage: 100 },
+        // 直近2年の8月（平均使用量 = (400 + 500) / 2 = 450 kWh）
+        { itemId: 'item-elec-usage', month: '2024-08', amount: 14000, usage: 400 },
+        { itemId: 'item-elec-usage', month: '2025-08', amount: 18000, usage: 500 },
+      ],
+    });
+    const idx = buildForecastIndex(store);
+
+    // 予測 = 基本料 2000 + 平均使用量 450 * 単価 40 = 20000
+    expect(resolveCellValue(electricity, '2026-08', idx)).toMatchObject({
+      amount: 20000,
+      source: 'forecast',
+    });
+  });
+
   it('calculates annual_scheduled and multi_year_cycle with priority actual > override > forecast', () => {
     const inspection: ExpenseItem = {
       id: 'item-insp',
@@ -160,7 +234,6 @@ describe('forecast engine', () => {
       amountSourceMode: 'latest_actual_or_base',
       startMonth: null,
       endMonth: null,
-      includeInReserve: true,
       memo: '',
       sortOrder: 1,
       archived: false,
@@ -203,7 +276,6 @@ describe('forecast engine', () => {
       amountSourceMode: 'always_base',
       startMonth: null,
       endMonth: null,
-      includeInReserve: false,
       memo: '',
       sortOrder: 1,
       archived: true,
@@ -224,8 +296,8 @@ describe('forecast engine', () => {
   });
 });
 
-describe('summaries, events, reserve plan, validation and CSV', () => {
-  it('computes reserve plan, yearly comparison, events, and UTF-8 BOM CSV', () => {
+describe('summaries, events, validation and CSV', () => {
+  it('computes yearly comparison, events, and UTF-8 BOM CSV', () => {
     const carTax: ExpenseItem = {
       id: 'item-car-tax',
       categoryId: 'cat-tax',
@@ -235,7 +307,6 @@ describe('summaries, events, reserve plan, validation and CSV', () => {
       amountSourceMode: 'always_base',
       startMonth: null,
       endMonth: null,
-      includeInReserve: true,
       memo: '5月末納付',
       sortOrder: 1,
       archived: false,
@@ -249,7 +320,6 @@ describe('summaries, events, reserve plan, validation and CSV', () => {
       amountSourceMode: 'always_base',
       startMonth: null,
       endMonth: null,
-      includeInReserve: true,
       memo: '',
       sortOrder: 2,
       archived: false,
@@ -257,11 +327,6 @@ describe('summaries, events, reserve plan, validation and CSV', () => {
 
     const store = createTestStore([carTax, inspection]);
     expect(validateStore(store).valid).toBe(true);
-
-    // 積立目安: 自動車税 36000/12=3000 + 車検 120000/24=5000 = 8000円/月
-    const reserve = calculateReservePlan(store, '2026-01');
-    expect(reserve.totalMonthlyReserve).toBe(8000);
-    expect(reserve.items).toHaveLength(2);
 
     // 年別比較: 2026年は 36000+120000=156000、2027年は 36000
     const yearly = calculateYearlySummaries(store, 2026, 2, 'calendar');

@@ -176,8 +176,15 @@ export function EventsTab({
                           {formatSourceLabel(ev.source)}
                         </span>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                        <div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'flex-start',
+                          gap: 12,
+                        }}
+                      >
+                        <div style={{ minWidth: 0, flex: 1 }}>
                           <div style={{ fontWeight: 700, fontSize: 15 }}>{ev.itemName}</div>
                           <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                             <span className="cat-dot" style={{ background: ev.categoryColor }} />

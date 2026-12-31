@@ -212,7 +212,6 @@ export function createApp(options: CreateAppOptions | string = {}): Hono {
         amountSourceMode: input.amountSourceMode,
         startMonth: input.startMonth ?? null,
         endMonth: input.endMonth ?? null,
-        includeInReserve: input.includeInReserve,
         memo: input.memo ?? '',
         sortOrder: input.sortOrder ?? maxOrder + 1,
         archived: Boolean(input.archived),
@@ -253,7 +252,6 @@ export function createApp(options: CreateAppOptions | string = {}): Hono {
               amountSourceMode: input.amountSourceMode,
               startMonth: input.startMonth ?? null,
               endMonth: input.endMonth ?? null,
-              includeInReserve: input.includeInReserve,
               memo: input.memo ?? '',
               sortOrder: input.sortOrder ?? item.sortOrder,
               archived: input.archived ?? item.archived,
@@ -308,10 +306,18 @@ export function createApp(options: CreateAppOptions | string = {}): Hono {
         if (entry.amount === null) {
           map.delete(key);
         } else {
+          const prev = map.get(key);
+          const nextUsage =
+            entry.usage === null
+              ? undefined
+              : entry.usage !== undefined
+                ? entry.usage
+                : prev?.usage;
           map.set(key, {
             itemId: entry.itemId,
             month: entry.month,
             amount: entry.amount,
+            ...(nextUsage !== undefined ? { usage: nextUsage } : {}),
             ...(entry.memo !== undefined ? { memo: entry.memo } : {}),
           });
         }

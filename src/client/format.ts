@@ -33,10 +33,19 @@ export function formatRuleSummary(rule: ForecastRule): string {
   switch (rule.type) {
     case 'fixed_monthly':
       return '毎月固定';
-    case 'seasonal_monthly':
-      if (rule.parity === 'even') return '季節変動（偶数月）';
-      if (rule.parity === 'odd') return '季節変動（奇数月）';
-      return '季節変動（毎月）';
+    case 'seasonal_monthly': {
+      const parityText =
+        rule.parity === 'even' ? '偶数月' : rule.parity === 'odd' ? '奇数月' : '毎月';
+      if (rule.pricingMode === 'usage_x_rate') {
+        const unit = rule.unit || '単位';
+        const rateText =
+          rule.unitPrice && rule.unitPrice > 0 ? `${rule.unitPrice}円/${unit}` : '単価自動推定';
+        const basicText = rule.basicFee ? `基本料${formatYen(rule.basicFee)}+` : '';
+        const yearsText = rule.lookbackYears ? `・直近${rule.lookbackYears}年` : '';
+        return `季節変動（${parityText}・使用量: ${basicText}${rateText}${yearsText}）`;
+      }
+      return `季節変動（${parityText}）`;
+    }
     case 'annual_scheduled':
       return `年${rule.months.length}回（${rule.months.join('・')}月）`;
     case 'multi_year_cycle': {
