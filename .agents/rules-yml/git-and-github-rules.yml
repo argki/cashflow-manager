@@ -15,7 +15,7 @@
     - 必ず `git status`、`git diff --cached`、`git diff` で未コミット状態を確認してから作成する。
     - ステージ済み変更がある場合はステージ済み差分を優先対象とし、未ステージのみの場合は作業ツリー全体を対象とする。
   フォーマット構造:
-    1行目_件名: "<プレフィックス>: <変更内容の具体的な要約（50文字前後、末尾の句点「。」なし）>"
+    1行目_件名: '<プレフィックス>: <変更内容の具体的な要約（50文字前後、末尾の句点「。」なし）>'
     2行目: 空行（必須）
     3行目以降_本文: >-
       PR メッセージ生成に足る背景（なぜ変更したか）・主な変更点（何を変えたか）・影響範囲や注意点を箇条書きで簡潔に記載する。
@@ -46,8 +46,8 @@
 
 PRメッセージ規約:
   事前確認手順:
-    1: "`git log origin/main..HEAD --format=fuller` 等でリモート `origin/main` ブランチとの差分コミットメッセージを最初に確認する（必要に応じて事前に `git fetch origin main` で最新化する）。"
-    2: "コミットメッセージの内容だけで背景・変更点・影響範囲を十分に判断できない場合のみ、`git diff origin/main...HEAD` 等でソースコード差分を確認する。"
+    1: '`git log origin/main..HEAD --format=fuller` 等でリモート `origin/main` ブランチとの差分コミットメッセージを最初に確認する（必要に応じて事前に `git fetch origin main` で最新化する）。'
+    2: 'コミットメッセージの内容だけで背景・変更点・影響範囲を十分に判断できない場合のみ、`git diff origin/main...HEAD` 等でソースコード差分を確認する。'
   構成要素:
     - タイトル（コミットメッセージ規約に準拠した `<プレフィックス>: <PR全体の要約>`）
     - 概要・背景（なぜこの PR が必要か）
@@ -58,8 +58,8 @@ PRメッセージ規約:
 
 ブランチ命名規約:
   採用基準: 英語で国際的に広く標準とされる Conventional Branch / kebab-case 形式を採用する。
-  形式: "<type>/<short-kebab-case-description>"
-  Issue番号付き形式: "<type>/<issue-id>-<short-kebab-case-description>"
+  形式: '<type>/<short-kebab-case-description>'
+  Issue番号付き形式: '<type>/<issue-id>-<short-kebab-case-description>'
   プレフィックス一覧:
     feat: 新機能開発
     fix: バグ修正
@@ -71,13 +71,13 @@ PRメッセージ規約:
     ci: CI/CD・Dependabot・GitHub設定
     chore: 雑務・環境構築・依存更新
   詳細ルール:
-    - "英小文字（a-z）、数字（0-9）、ハイフン（-）、スラッシュ（/）のみ使用する。"
-    - "説明部分は英語の簡潔な 2〜5 語程度の kebab-case とする（snake_case や camelCase は禁止）。"
-    - "update や temp などの曖昧な名前は禁止する。"
+    - '英小文字（a-z）、数字（0-9）、ハイフン（-）、スラッシュ（/）のみ使用する。'
+    - '説明部分は英語の簡潔な 2〜5 語程度の kebab-case とする（snake_case や camelCase は禁止）。'
+    - 'update や temp などの曖昧な名前は禁止する。'
   事前確認と質問ルール:
-    - "まず git status や git diff、git log main..HEAD で main との差分を確認する。"
-    - "main との差分がなく、プロンプト上でもどのような作業をするか指定がない場合は、推測で命名せず「どのような作業をするブランチですか？」と作業者に質問する。"
-    - "差分または作業指定がある場合は、ブランチ名のみをコードブロックで出力し、それ以外は表示しない。"
+    - 'まず git status や git diff、git log main..HEAD で main との差分を確認する。'
+    - 'main との差分がなく、プロンプト上でもどのような作業をするか指定がない場合は、推測で命名せず「どのような作業をするブランチですか？」と作業者に質問する。'
+    - '差分または作業指定がある場合は、ブランチ名のみをコードブロックで出力し、それ以外は表示しない。'
 
 Dependabotと自動マージ運用:
   Dependabot設定ファイル: .github/dependabot.yml

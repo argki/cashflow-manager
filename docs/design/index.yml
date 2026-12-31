@@ -1,18 +1,18 @@
-更新日: "2026-12-31"
-概要: "収支予測マネージャー（cashflow-manager）の詳細設計書インデックス"
+更新日: '2026-12-31'
+概要: '収支予測マネージャー（cashflow-manager）の詳細設計書インデックス'
 前提資料:
-  - "docs/requirements.md"
-  - "docs/research/index.yml"
+  - 'docs/requirements.md'
+  - 'docs/research/index.yml'
 設計書一覧:
-  - パス: "docs/design/data-model.yml"
-    概要: "データモデル（CashflowStore・カテゴリ・項目・4種予測ルール・実績・上書き）、初回汎用プリセット、マイグレーション方針"
-    参照タイミング: "型定義（src/shared/types.ts）・ストレージ層・フォーム実装時"
-  - パス: "docs/design/forecast-engine.yml"
-    概要: "予測計算アルゴリズム・優先順位・暦年/年度集計・イベント抽出・積立目安額算出・Vitest 単体テスト観点"
-    参照タイミング: "ドメインロジック実装（src/shared/domain/）および単体テスト作成時"
-  - パス: "docs/design/api-and-storage.yml"
-    概要: "Hono REST API エンドポイント仕様・JSON 原子書き込み・SSE 同期・JSONバックアップ復元・CSV出力仕様"
-    参照タイミング: "バックエンド実装（src/server/）および API テスト作成時"
-  - パス: "docs/design/ui-architecture.yml"
-    概要: "上部5タブ画面構成・ダッシュボードグラフ（Recharts）・年間イベント・月次マトリクス入力・項目設定・データ管理 UI 設計"
-    参照タイミング: "フロントエンド実装（src/client/）時"
+  - パス: 'docs/design/data-model.yml'
+    概要: 'データモデル（CashflowStore・カテゴリ・項目・4種予測ルール・実績・上書き）、初回汎用プリセット、マイグレーション方針'
+    参照タイミング: '型定義（src/shared/types.ts）・ストレージ層・フォーム実装時'
+  - パス: 'docs/design/forecast-engine.yml'
+    概要: '予測計算アルゴリズム・優先順位・暦年/年度集計・イベント抽出・積立目安額算出・Vitest 単体テスト観点'
+    参照タイミング: 'ドメインロジック実装（src/shared/domain/）および単体テスト作成時'
+  - パス: 'docs/design/api-and-storage.yml'
+    概要: 'Hono REST API エンドポイント仕様・JSON 原子書き込み・SSE 同期・JSONバックアップ復元・CSV出力仕様'
+    参照タイミング: 'バックエンド実装（src/server/）および API テスト作成時'
+  - パス: 'docs/design/ui-architecture.yml'
+    概要: '上部5タブ画面構成・ダッシュボードグラフ（Recharts）・年間イベント・月次マトリクス入力・項目設定・データ管理 UI 設計'
+    参照タイミング: 'フロントエンド実装（src/client/）時'

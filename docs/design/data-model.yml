@@ -1,4 +1,4 @@
-設計日: "2026-12-31"
+設計日: '2026-12-31'
 対象: データモデル・JSON永続化スキーマ・初回プリセット
 
 基本型定義:
@@ -8,42 +8,42 @@
     バリデーション: "/^\\d{4}-(0[1-9]|1[0-2])$/"
   AmountYen:
     型: number
-    制約: "0 以上の整数（Number.isInteger && >= 0）"
+    制約: '0 以上の整数（Number.isInteger && >= 0）'
   EntityId:
     型: string
     生成方法: "crypto.randomUUID()（プリセットは固定スラッグID例: 'cat-tax', 'item-car-tax'）"
 
 ルートストア構造:
   型名: CashflowStore
-  保存先: "/app/data/cashflow-store.json"
+  保存先: '/app/data/cashflow-store.json'
   フィールド:
     schemaVersion:
       型: number
       現在値: 1
     updatedAt:
       型: string
-      形式: "ISO 8601 UTC"
+      形式: 'ISO 8601 UTC'
     settings:
       型: AppSettings
     categories:
-      型: "Category[]"
+      型: 'Category[]'
     items:
-      型: "ExpenseItem[]"
+      型: 'ExpenseItem[]'
     actuals:
-      型: "MonthlyActual[]"
+      型: 'MonthlyActual[]'
     overrides:
-      型: "ForecastOverride[]"
+      型: 'ForecastOverride[]'
 
 エンティティ定義:
   AppSettings:
     fiscalYearMode:
       型: "'calendar' | 'fiscal_april'"
       デフォルト: "'calendar'"
-      説明: "calendar=1月〜12月（暦年）、fiscal_april=4月〜翌3月（年度）"
+      説明: 'calendar=1月〜12月（暦年）、fiscal_april=4月〜翌3月（年度）'
     defaultForecastYears:
-      型: "1 | 2 | 3 | 4 | 5"
+      型: '1 | 2 | 3 | 4 | 5'
       デフォルト: 3
-      説明: "ダッシュボード初期表示の予測年数"
+      説明: 'ダッシュボード初期表示の予測年数'
 
   Category:
     id: EntityId
@@ -61,12 +61,12 @@
     amountSourceMode:
       型: "'latest_actual_or_base' | 'always_base'"
       デフォルト: "'latest_actual_or_base'"
-      説明: "年次・数年周期および毎月固定で、直近実績を自動採用するか常に基準金額を使うか"
-    startMonth: "YearMonth | null" # null の場合は開始制限なし
-    endMonth: "YearMonth | null" # ローン完済月・契約終了月（含む）
+      説明: '年次・数年周期および毎月固定で、直近実績を自動採用するか常に基準金額を使うか'
+    startMonth: 'YearMonth | null' # null の場合は開始制限なし
+    endMonth: 'YearMonth | null' # ローン完済月・契約終了月（含む）
     includeInReserve:
       型: boolean
-      説明: "特別費の毎月の積立目安額計算に含めるか（年次・数年周期はデフォルト true）"
+      説明: '特別費の毎月の積立目安額計算に含めるか（年次・数年周期はデフォルト true）'
     memo: string # 契約更新月や支払方法などの任意メモ
     sortOrder: number
     archived: boolean
@@ -74,58 +74,128 @@
   ForecastRule:
     判別共用体:
       - type: "'fixed_monthly'"
-        説明: "毎月固定で発生"
+        説明: '毎月固定で発生'
       - type: "'seasonal_monthly'"
         parity: "'all' | 'even' | 'odd'" # 毎月 / 偶数月（2,4,6,8,10,12） / 奇数月（1,3,5,7,9,11）
-        説明: "過去同月平均ベース（1年分のみなら前年同月、未入力月は直近平均→基準金額で補完）"
+        説明: '過去同月平均ベース（1年分のみなら前年同月、未入力月は直近平均→基準金額で補完）'
       - type: "'annual_scheduled'"
-        months: "number[]" # 1〜12 の昇順・重複なし配列（例: [5], [4, 7, 12, 2]）
-        説明: "年1回・年複数回の指定月発生"
+        months: 'number[]' # 1〜12 の昇順・重複なし配列（例: [5], [4, 7, 12, 2]）
+        説明: '年1回・年複数回の指定月発生'
       - type: "'multi_year_cycle'"
         anchorMonth: YearMonth # 前回実施月または次回予定月
         intervalMonths: number # 12〜120 の整数（例: 24=2年, 36=3年, 48=4年, 60=5年）
-        説明: "数年周期の指定月発生"
+        説明: '数年周期の指定月発生'
 
   MonthlyActual:
     itemId: EntityId
     month: YearMonth
     amount: AmountYen
-    memo: "string | undefined"
-    一意キー: "itemId + month"
+    memo: 'string | undefined'
+    一意キー: 'itemId + month'
 
   ForecastOverride:
     itemId: EntityId
     month: YearMonth
     amount: AmountYen
-    memo: "string | undefined"
-    一意キー: "itemId + month"
-    説明: "特定将来月の自動予測値を手動上書きするためのレコード"
+    memo: 'string | undefined'
+    一意キー: 'itemId + month'
+    説明: '特定将来月の自動予測値を手動上書きするためのレコード'
 
 初回起動時プリセット（金額0円の汎用雛形・個人情報非含有）:
   カテゴリ一覧:
-    - { id: "cat-tax", name: "税金", color: "#ef4444", sortOrder: 1 }
-    - { id: "cat-insurance", name: "保険", color: "#f59e0b", sortOrder: 2 }
-    - { id: "cat-utilities", name: "光熱費", color: "#3b82f6", sortOrder: 3 }
-    - { id: "cat-telecom", name: "通信費", color: "#8b5cf6", sortOrder: 4 }
-    - { id: "cat-vehicle", name: "車両維持費", color: "#10b981", sortOrder: 5 }
-    - { id: "cat-loan", name: "ローン", color: "#ec4899", sortOrder: 6 }
-    - { id: "cat-other", name: "住居・その他特別費", color: "#64748b", sortOrder: 7 }
-  初期汎用項目一覧（すべて baseAmount: 0、ユーザーが金額・周期を編集して利用）:
-    - { categoryId: "cat-tax", name: "自動車税", rule: { type: "annual_scheduled", months: [5] }, includeInReserve: true }
-    - { categoryId: "cat-tax", name: "固定資産税", rule: { type: "annual_scheduled", months: [4, 7, 12, 2] }, includeInReserve: true }
-    - { categoryId: "cat-insurance", name: "自動車保険", rule: { type: "annual_scheduled", months: [4] }, includeInReserve: true }
-    - { categoryId: "cat-insurance", name: "医療保険", rule: { type: "fixed_monthly" }, includeInReserve: false }
-    - { categoryId: "cat-insurance", name: "生命保険", rule: { type: "fixed_monthly" }, includeInReserve: false }
-    - { categoryId: "cat-utilities", name: "電気代", rule: { type: "seasonal_monthly", parity: "all" }, includeInReserve: false }
-    - { categoryId: "cat-utilities", name: "ガス代", rule: { type: "seasonal_monthly", parity: "all" }, includeInReserve: false }
-    - { categoryId: "cat-utilities", name: "水道代", rule: { type: "seasonal_monthly", parity: "even" }, includeInReserve: false }
-    - { categoryId: "cat-telecom", name: "携帯電話", rule: { type: "fixed_monthly" }, includeInReserve: false }
-    - { categoryId: "cat-telecom", name: "インターネット", rule: { type: "fixed_monthly" }, includeInReserve: false }
-    - { categoryId: "cat-vehicle", name: "車検", rule: { type: "multi_year_cycle", anchorMonth: "初回起動年の4月", intervalMonths: 24 }, includeInReserve: true }
-    - { categoryId: "cat-vehicle", name: "タイヤ交換", rule: { type: "multi_year_cycle", anchorMonth: "初回起動年の11月", intervalMonths: 48 }, includeInReserve: true }
-    - { categoryId: "cat-vehicle", name: "ロードサービス会費", rule: { type: "annual_scheduled", months: [4] }, includeInReserve: true }
-    - { categoryId: "cat-loan", name: "ローン返済", rule: { type: "fixed_monthly" }, includeInReserve: false }
+    - { id: 'cat-tax', name: '税金', color: '#ef4444', sortOrder: 1 }
+    - { id: 'cat-insurance', name: '保険', color: '#f59e0b', sortOrder: 2 }
+    - { id: 'cat-utilities', name: '光熱費', color: '#3b82f6', sortOrder: 3 }
+    - { id: 'cat-telecom', name: '通信費', color: '#8b5cf6', sortOrder: 4 }
+    - { id: 'cat-vehicle', name: '車両維持費', color: '#10b981', sortOrder: 5 }
+    - { id: 'cat-loan', name: 'ローン', color: '#ec4899', sortOrder: 6 }
+    - { id: 'cat-other', name: '住居・その他特別費', color: '#64748b', sortOrder: 7 }
+  初期汎用項目一覧: # すべて baseAmount は 0、ユーザーが金額・周期を編集して利用
+    - {
+        categoryId: 'cat-tax',
+        name: '自動車税',
+        rule: { type: 'annual_scheduled', months: [5] },
+        includeInReserve: true,
+      }
+    - {
+        categoryId: 'cat-tax',
+        name: '固定資産税',
+        rule: { type: 'annual_scheduled', months: [4, 7, 12, 2] },
+        includeInReserve: true,
+      }
+    - {
+        categoryId: 'cat-insurance',
+        name: '自動車保険',
+        rule: { type: 'annual_scheduled', months: [4] },
+        includeInReserve: true,
+      }
+    - {
+        categoryId: 'cat-insurance',
+        name: '医療保険',
+        rule: { type: 'fixed_monthly' },
+        includeInReserve: false,
+      }
+    - {
+        categoryId: 'cat-insurance',
+        name: '生命保険',
+        rule: { type: 'fixed_monthly' },
+        includeInReserve: false,
+      }
+    - {
+        categoryId: 'cat-utilities',
+        name: '電気代',
+        rule: { type: 'seasonal_monthly', parity: 'all' },
+        includeInReserve: false,
+      }
+    - {
+        categoryId: 'cat-utilities',
+        name: 'ガス代',
+        rule: { type: 'seasonal_monthly', parity: 'all' },
+        includeInReserve: false,
+      }
+    - {
+        categoryId: 'cat-utilities',
+        name: '水道代',
+        rule: { type: 'seasonal_monthly', parity: 'even' },
+        includeInReserve: false,
+      }
+    - {
+        categoryId: 'cat-telecom',
+        name: '携帯電話',
+        rule: { type: 'fixed_monthly' },
+        includeInReserve: false,
+      }
+    - {
+        categoryId: 'cat-telecom',
+        name: 'インターネット',
+        rule: { type: 'fixed_monthly' },
+        includeInReserve: false,
+      }
+    - {
+        categoryId: 'cat-vehicle',
+        name: '車検',
+        rule: { type: 'multi_year_cycle', anchorMonth: '初回起動年の4月', intervalMonths: 24 },
+        includeInReserve: true,
+      }
+    - {
+        categoryId: 'cat-vehicle',
+        name: 'タイヤ交換',
+        rule: { type: 'multi_year_cycle', anchorMonth: '初回起動年の11月', intervalMonths: 48 },
+        includeInReserve: true,
+      }
+    - {
+        categoryId: 'cat-vehicle',
+        name: 'ロードサービス会費',
+        rule: { type: 'annual_scheduled', months: [4] },
+        includeInReserve: true,
+      }
+    - {
+        categoryId: 'cat-loan',
+        name: 'ローン返済',
+        rule: { type: 'fixed_monthly' },
+        includeInReserve: false,
+      }
 
 マイグレーション方針:
-  関数配置: "src/shared/migration.ts"
-  挙動: "ストア読込時および JSON インポート時に schemaVersion を確認し、旧バージョンであれば最新スキーマへ非破壊変換する。"
+  関数配置: 'src/shared/migration.ts'
+  挙動: 'ストア読込時および JSON インポート時に schemaVersion を確認し、旧バージョンであれば最新スキーマへ非破壊変換する。'

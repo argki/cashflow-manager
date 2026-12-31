@@ -12,16 +12,19 @@
 ## 起動・停止・更新
 
 ### Windows
+
 - 起動: `start.bat` をダブルクリック
 - 停止: `stop.bat` をダブルクリック
 - 更新: `update.bat` をダブルクリック
 
 ### macOS
+
 - 起動: `start.command` をダブルクリック
 - 停止: `stop.command` をダブルクリック
 - 更新: `update.command` をダブルクリック
 
 ### コマンドライン
+
 ```bash
 docker compose up -d --build
 docker compose down
