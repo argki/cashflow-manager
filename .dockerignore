@@ -3,6 +3,7 @@ node_modules
 dist
 data/*.json
 data/*.sqlite*
+work
 .git
 .env
 *.log

@@ -7,6 +7,9 @@ dist/
 data/*
 !data/.gitkeep
 
+# Local scratch / private work directory (never commit)
+work/
+
 # Logs & OS files
 *.log
 .DS_Store
