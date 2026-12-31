@@ -1,0 +1,9 @@
+更新日: "2026-12-31"
+概要: "収支予測マネージャー（cashflow-manager）の技術・方式調査資料インデックス"
+資料一覧:
+  - パス: "docs/research/tech-stack-and-versions.yml"
+    概要: "Node.js Active LTS・主要パッケージ最新安定版・Docker制約・SSE同期の調査結果"
+    参照タイミング: "アーキテクチャ設計・Dockerfile/package.json更新・実装開始前"
+  - パス: "docs/research/forecast-and-storage.yml"
+    概要: "4種の支出予測ルール・実績/上書き優先順位・積立目安計算・JSON原子書き込み・CSV出力方式の調査結果"
+    参照タイミング: "データモデル設計・ドメインロジック設計・API設計時"

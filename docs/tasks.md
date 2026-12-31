@@ -8,7 +8,7 @@
 - [x] 要件定義の詳細化（支出特化・2階層カテゴリ・予測ルール・グラフ・積立目安・JSON/CSV 対応）
 
 ## 設計・基盤整備
-- [ ] 詳細設計書の作成（データモデル・予測ロジック・API・画面設計を `docs/design/` に分割保存）
+- [x] 詳細設計書の作成（データモデル・予測ロジック・API・画面設計を `docs/design/` に分割保存）
 - [ ] アプリアイコン画像作成（`assets/icon.png` / `assets/icon.ico` および `public/assets/` へ配置）
 - [ ] `pnpm-lock.yaml` 生成と Docker ビルド・テスト確認
 

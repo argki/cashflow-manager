@@ -1,0 +1,57 @@
+設計日: "2026-12-31"
+対象: バックエンド API・ローカルJSONストレージ・SSE同期・エクスポート
+
+サーバー構成:
+  フレームワーク: "Hono 5 + @hono/node-server 2"
+  ポート: "127.0.0.1:3458（環境変数 PORT デフォルト 3458）"
+  データディレクトリ: "環境変数 DATA_DIR（デフォルト ./data、Docker内 /app/data）"
+  ファイル構成:
+    - "src/server/index.ts": "サーバー起動・クライアント配信パス設定"
+    - "src/server/app.ts": "Hono ルーティング・API ハンドラ・エラーハンドリング"
+    - "src/server/storage.ts": "JSON ファイル読込・初回プリセット生成・原子書き込み（Atomic Write）"
+    - "src/server/events.ts": "SSE 用 StoreEventBus（既存実装を活用）"
+
+ローカルJSON永続化設計:
+  ファイルパス: "${DATA_DIR}/cashflow-store.json"
+  初回起動時動作:
+    - "ファイルが存在しない場合、初回プリセット（汎用カテゴリ＋金額0円の汎用項目）を生成して保存する。"
+  原子書き込み（Atomic Write）:
+    - "同一ディレクトリに cashflow-store.json.<pid>.<timestamp>.tmp を書き出し、fs.renameSync で置換する。"
+    - "同時書き込み競合を防ぐため、ストレージ層に直列化キュー（Promise チェーン）を持たせる。"
+  セキュリティ制約:
+    - "外部ホストへの HTTP リクエストは一切行わない。"
+    - "API レスポンスの CORS はローカル開発・起動画面ヘルスチェック用途に限定し、ポート自体を 127.0.0.1 に固定する。"
+
+REST API エンドポイント仕様:
+  ヘルスチェック:
+    - "GET /api/health": "既存仕様維持（{ ok: true, timestamp, startedAt }）"
+  ストア取得・設定更新:
+    - "GET /api/store": "CashflowStore 全体を返却"
+    - "PUT /api/settings": "AppSettings（fiscalYearMode, defaultForecastYears）を更新"
+  カテゴリ管理:
+    - "POST /api/categories": "カテゴリ新規作成"
+    - "PUT /api/categories/:id": "カテゴリ更新（名称・色・並び順・アーカイブ）"
+    - "DELETE /api/categories/:id": "紐づく項目がない場合のみ物理削除（項目がある場合は 409 Conflict を返しアーカイブを案内）"
+  支出項目管理:
+    - "POST /api/items": "支出項目新規作成"
+    - "PUT /api/items/:id": "支出項目更新（ルール・基準金額・期間・積立対象・メモ・アーカイブ）"
+    - "DELETE /api/items/:id": "支出項目および紐づく実績・上書きを削除（確認ダイアログ前提）"
+  月次実績管理:
+    - "PUT /api/actuals": "単一または複数件（バッチ配列）の (itemId, month, amount, memo) を Upsert（amount が null の場合は該当実績レコードを削除）"
+  予測手動上書き管理:
+    - "PUT /api/overrides": "特定将来月の手動上書き (itemId, month, amount, memo) を Upsert"
+    - "DELETE /api/overrides/:itemId/:month": "手動上書きを解除し自動予測へ戻す"
+  バックアップ・復元・エクスポート:
+    - "GET /api/export/json": "CashflowStore を Content-Disposition: attachment でダウンロード"
+    - "POST /api/import/json": "JSON をスキーマ検証・マイグレーション後に全件置換保存"
+    - "GET /api/export/csv?startMonth=YYYY-MM&months=36": "指定期間の月別実績・予測一覧を UTF-8 BOM 付き CSV でダウンロード"
+  リアルタイム同期:
+    - "GET /api/events": "SSE ストリーム。任意の更新系 API 完了時に updatedAt と sourceClientId（X-Client-Id ヘッダ）を配信し、他タブが自動再取得する。"
+
+エラーレスポンス統一形式:
+  形式: "{ error: { code: string, message: string, details?: string[] } }"
+  ステータスコード:
+    - "400 Bad Request: バリデーションエラー・不正 JSON"
+    - "404 Not Found: 対象 ID 不在"
+    - "409 Conflict: 項目が紐づくカテゴリの削除拒否など"
+    - "500 Internal Server Error: ストレージ I/O エラー"
